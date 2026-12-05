@@ -9,7 +9,7 @@ A collection of toys, puzzles and games for a 5-year-old. Each one is a plain HT
 | Folder | What it is |
 |---|---|
 | `index.html` | Home page. Lists every toy. |
-| `gears/` | Gear Workshop: connect the motor to the toys with gears. 12 boards and free play. |
+| `gears/` | Gear Workshop: connect the motor to the toys with gears. Three worlds (Build It, Fix It, Which Way?), 32 boards, and free play. |
 | `clock/` | Clock Explorer: turn the clock hands and see the gears inside. |
 
 ## Add a new toy
