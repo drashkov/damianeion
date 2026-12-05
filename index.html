@@ -39,11 +39,12 @@
       font: 600 17px/1.4 "Baloo 2", ui-rounded, system-ui, sans-serif
     }
 
-    /* Greek key (meander): one unbroken line that spirals in and back out, framed by two rules.
-       Even grid: unit 6px, line 3px, so every gap equals the line width. Tile is 36 x 45. */
+    /* Greek key (meander), as on classical mouldings: one continuous band. In each unit it rises,
+       runs across the top, comes down the right side, turns back, up, back, and drops to the base,
+       which carries it into the next unit. Band and gap are both 5px; tile is 40 x 51, framed by two rules. */
     .key {
-      height: 45px;
-      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='45'%3E%3Cpath d='M0 1.5H36M0 43.5H36M0 37.5H3V7.5H33V31.5H15V19.5H21V25.5H27V13.5H9V37.5H36' fill='none' stroke='%231f5fbf' stroke-width='3' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x 0 0
+      height: 51px;
+      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='51' fill='none' stroke='%231f5fbf'%3E%3Cpath d='M0 40.5H2.5V10.5H32.5V30.5H22.5V20.5H12.5V40.5H40' stroke-width='5' stroke-linecap='square'/%3E%3Cpath d='M0 1.5H40M0 49.5H40' stroke-width='3'/%3E%3C/svg%3E") repeat-x 0 0
     }
 
     header {
