@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gear Workshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a toy for a 5-year-old, bright, chunky, no reading needed
+   IDEA   a plastic gear pegboard toy: red frame, wooden board, metal pegs, gear tray
+   PICTURE the board itself: motor gear, empty pegs, target toys (fan, lamp, music box, flag)
+   COLOUR red frame, warm wood board, yellow/blue/orange gears, purple motor, pink targets
+   TYPE   Baloo 2 for the few words, big round icons for everything else
+   LAYOUT slim top bar with level dots; the board fills the rest of the screen at every width */
+:root{color-scheme:light;--frame:#e8453c;--frameD:#b72f28;--wood:#fbe9c4;--woodD:#e9cf9a;--ink:#3a2418;--gold:#ffc21a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--frame);color:var(--ink);font:600 16px/1.3 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.bar{display:flex;align-items:center;gap:10px;padding:8px max(12px,env(safe-area-inset-left,0px));flex-wrap:wrap}
+.bar h1{margin:0 6px 0 0;font:800 26px/1 "Baloo 2",sans-serif;color:#fff;letter-spacing:-.01em;white-space:nowrap}
+.dots{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.dots .btn{width:40px;height:40px;font-size:18px}
+.btn{width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:var(--ink);font:800 20px/1 "Baloo 2",sans-serif;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 0 var(--frameD);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--frameD)}
+.btn:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.btn svg{width:26px;height:26px}
+.btn.done{background:var(--gold)}
+.btn.cur{outline:4px solid #fff;outline-offset:3px}
+.btn.off{opacity:.55}
+.stage{position:relative;padding:0 8px 8px}
+.stage>svg{position:absolute;inset:0 8px 8px;width:calc(100% - 16px);height:calc(100% - 8px)}
+.win{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+.win.show{display:grid}
+.card{pointer-events:auto;background:#fff;border-radius:28px;padding:20px 28px 24px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.18);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.card h2{margin:0;font:800 44px/1 "Baloo 2",sans-serif;color:var(--frame)}
+.card .row{display:flex;gap:16px;justify-content:center;margin-top:14px}
+.card .btn{width:76px;height:76px;box-shadow:0 5px 0 #cfc3b0}
+.card .btn.go{background:#22b26b;color:#fff;box-shadow:0 5px 0 #15824c}
+.card .btn svg{width:40px;height:40px}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.peg-ring{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.peg-ring,.card{animation:none}}
+@media(max-width:600px){.bar h1{font-size:20px}.btn{width:40px;height:40px;font-size:17px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <a class="btn" href="../index.html" aria-label="Back to Damianos home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <h1>Gear Workshop</h1>
+    <div class="dots" id="dots"></div>
+    <button class="btn" id="reset" aria-label="Start this board again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 3v5h5"/></svg></button>
+    <button class="btn" id="snd" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="sndW" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+  </div>
+  <div class="stage">
+    <svg id="sv" viewBox="0 0 960 700" preserveAspectRatio="xMidYMid meet" aria-label="Gear board. Drag gears from the tray onto the pegs to connect the motor to the toys.">
+      <defs>
+        <pattern id="holes" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="18" cy="18" r="4.5" fill="#d8b97c"/><circle cx="18" cy="17" r="4.5" fill="#c9a362"/></pattern>
+        <radialGradient id="glow"><stop offset="0" stop-color="#fff6a8"/><stop offset=".5" stop-color="#ffd84a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient>
+        <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="0" flood-color="#000" flood-opacity=".18"/></filter>
+      </defs>
+      <rect x="0" y="0" width="960" height="540" rx="26" fill="var(--wood)"/>
+      <rect x="0" y="0" width="960" height="540" rx="26" fill="url(#holes)"/>
+      <rect x="3" y="3" width="954" height="534" rx="24" fill="none" stroke="var(--woodD)" stroke-width="6"/>
+      <rect x="150" y="556" width="660" height="138" rx="30" fill="var(--frameD)"/>
+      <rect x="158" y="562" width="644" height="124" rx="26" fill="#8f231d"/>
+      <g id="pegs"></g><g id="gears"></g><g id="tray"></g><g id="fx"></g><g id="ghost" pointer-events="none"></g><g id="drag" pointer-events="none"></g>
+    </svg>
+    <div class="win" id="win"><div class="card"><svg viewBox="0 0 100 95" width="110" height="105"><path d="M50 4l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 35l30-3z" fill="var(--gold)" stroke="#e0a000" stroke-width="5" stroke-linejoin="round"/></svg><h2>Hooray!</h2><div class="row"><button class="btn" id="again" aria-label="Play this board again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 3v5h5"/></svg></button><button class="btn go" id="next" aria-label="Next board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button></div></div></div>
+  </div>
+</div>
+<script>
+{
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const sv = $('sv');
+const TEETH = { S: 10, M: 14, L: 18 };
+const COL = { S: ['#ffc21a', '#d99a00'], M: ['#2f7cf6', '#1b56b8'], L: ['#ff8a1f', '#cc5f00'], motor: ['#7b4ddb', '#5530a8'], toy: ['#ff5fa2', '#d13a7c'] };
+const R = s => TEETH[s] * 4.5;
+const TOL = 6, BW = 960, BH = 540, MOTOR_W = 1.5;
+
+// Boards: each step meshes with the step before it (or with "from"), at angle a in degrees.
+const LEVELS = [
+  [{ s: 'M', t: 'motor' }, { s: 'M', a: 0 }, { s: 'M', a: 0, t: 'fan' }],
+  [{ s: 'M', t: 'motor' }, { s: 'S', a: -25 }, { s: 'S', a: 25 }, { s: 'M', a: 0, t: 'music' }],
+  [{ s: 'M', t: 'motor' }, { s: 'L', a: 0 }, { s: 'S', a: 0, t: 'lamp' }],
+  [{ s: 'M', t: 'motor' }, { s: 'M', a: 180 }, { s: 'M', a: 180, t: 'fan' }, { s: 'S', a: 0, from: 0 }, { s: 'M', a: 0, t: 'flag' }],
+  [{ s: 'S', t: 'motor' }, { s: 'M', a: -30 }, { s: 'L', a: 30 }, { s: 'S', a: -30 }, { s: 'M', a: 0, t: 'music' }],
+  [{ s: 'M', t: 'motor' }, { s: 'S', a: -45 }, { s: 'L', a: 15 }, { s: 'M', a: -35 }, { s: 'S', a: 0 }, { s: 'M', a: 0, t: 'fan' }, { s: 'S', a: 80, from: 2 }, { s: 'M', a: 20, t: 'lamp' }, { s: 'M', a: -135, from: 1 }],
+  // 7: one motor, three toys in three directions
+  [{ s: 'M', t: 'motor' }, { s: 'S', a: -90 }, { s: 'S', a: -90, t: 'music' }, { s: 'M', a: 0, from: 0 }, { s: 'M', a: 0, t: 'fan' }, { s: 'L', a: 150, from: 0 }, { s: 'S', a: 150, t: 'lamp' }],
+  // 8: a long snake of small gears
+  [{ s: 'S', t: 'motor' }, { s: 'S', a: 30 }, { s: 'S', a: -30 }, { s: 'S', a: 30 }, { s: 'S', a: -30 }, { s: 'S', a: 30 }, { s: 'M', a: -10, t: 'music' }],
+  // 9: a staircase from small to big (the big toy turns slowly)
+  [{ s: 'S', t: 'motor' }, { s: 'M', a: 0 }, { s: 'L', a: 0 }, { s: 'L', a: 0, t: 'lamp' }],
+  // 10: a U-turn that comes back under the motor
+  [{ s: 'M', t: 'motor' }, { s: 'M', a: 0 }, { s: 'S', a: 0 }, { s: 'M', a: 90 }, { s: 'S', a: 90 }, { s: 'M', a: 180 }, { s: 'M', a: 180, t: 'fan' }],
+  // 11: a tower up to the fan
+  [{ s: 'M', t: 'motor' }, { s: 'S', a: -70 }, { s: 'S', a: -110 }, { s: 'S', a: -70 }, { s: 'M', a: -110, t: 'fan' }],
+  // 12: the big machine, four toys
+  [{ s: 'M', t: 'motor' }, { s: 'S', a: 0 }, { s: 'M', a: 0, t: 'fan' }, { s: 'M', a: -90, from: 0 }, { s: 'S', a: -90, t: 'music' }, { s: 'S', a: 150, from: 0 }, { s: 'M', a: 150, t: 'lamp' }, { s: 'S', a: -60, from: 2 }, { s: 'M', a: 0, t: 'flag' }]
+];
+const FREE = [{ s: 'M', t: 'motor', x: 150, y: 290 }, { s: 'M', t: 'fan', x: 800, y: 110 }, { s: 'L', t: 'lamp', x: 820, y: 420 }, { s: 'S', t: 'music', x: 480, y: 90 }];
+
+let st = { li: 0, gears: [], pegs: [], stars: {}, won: false, winT: 0, sound: true };
+let nid = 1, els = {}, adj = {}, fx = [], drag = null, ghostOn = false, lastT = 0, motorTick = 0, ac = null;
+try { st.stars = JSON.parse(localStorage.getItem('gearStars') || '{}'); } catch (e) {}
+
+// ---------- drawing ----------
+function gearPath(n) {
+  const r = n * 4.5, rt = r + 5.5, rr = r - 6.5, step = 2 * Math.PI / n, p = [];
+  const pt = (a, rad) => (rad * Math.cos(a)).toFixed(1) + ' ' + (rad * Math.sin(a)).toFixed(1);
+  for (let i = 0; i < n; i++) {
+    const a = i * step;
+    p.push(pt(a - .27 * step, rr), pt(a - .13 * step, rt), pt(a + .13 * step, rt), pt(a + .27 * step, rr), pt(a + .5 * step, rr - 1));
+  }
+  let d = 'M' + p.join('L') + 'Z';
+  const holes = n === 10 ? [3, 7, .52] : n === 14 ? [5, 11, .55] : [6, 14, .56];
+  for (let i = 0; i < holes[0]; i++) {
+    const a = i * 2 * Math.PI / holes[0] + .4, cx = Math.cos(a) * r * holes[2], cy = Math.sin(a) * r * holes[2], h = holes[1];
+    d += `M${(cx + h).toFixed(1)} ${cy.toFixed(1)}a${h} ${h} 0 1 0 ${-2 * h} 0a${h} ${h} 0 1 0 ${2 * h} 0Z`;
+  }
+  return d;
+}
+const PATHS = { S: gearPath(10), M: gearPath(14), L: gearPath(18) };
+function gearSVG(s, col) {
+  return `<path d="${PATHS[s]}" fill="${col[0]}" stroke="${col[1]}" stroke-width="3" fill-rule="evenodd"/>` +
+    `<circle r="${R(s) - 13}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-dasharray="${R(s) * .9} ${R(s) * 3}" transform="rotate(200)"/>`;
+}
+const hub = c => `<circle r="14" fill="${c}"/><circle r="6" fill="#e8e2d6"/><circle r="6" fill="none" stroke="#9c9486" stroke-width="2"/>`;
+
+function decoUnder(g) {
+  if (g.t === 'lamp') return `<circle class="glow" r="${R(g.s) + 70}" fill="url(#glow)" opacity="0"/>`;
+  if (g.t === 'flag') return `<rect x="-4" y="-180" width="8" height="180" rx="4" fill="#8a8f99"/><circle cy="-182" r="9" fill="var(--gold)"/>`;
+  return '';
+}
+function decoSpin(g) {
+  if (g.t === 'motor') return `<rect x="-6" y="${-R(g.s) + 10}" width="12" height="${R(g.s) - 10}" rx="6" fill="#4a2a8a"/><circle cy="${-R(g.s) + 14}" r="11" fill="#ffd84a" stroke="#4a2a8a" stroke-width="4"/>`;
+  if (g.t === 'fan') return [0, 120, 240].map(a => `<path transform="rotate(${a})" d="M0 0C14 -10 22 -40 8 -${R(g.s) + 22}C-2 -${R(g.s) + 26} -16 -30 0 0Z" fill="#fff" stroke="#d13a7c" stroke-width="3"/>`).join('');
+  return '';
+}
+function decoTop(g) {
+  if (g.t === 'motor') return `<circle r="22" fill="#4a2a8a"/><path d="M3 -15L-9 3H0L-3 15L9 -3H0Z" fill="#ffd84a"/>`;
+  if (g.t === 'lamp') return `<circle cy="-6" r="20" class="bulb" fill="#fff6c8" stroke="#c9b25c" stroke-width="3"/><rect x="-11" y="12" width="22" height="12" rx="3" fill="#9c9486"/>`;
+  if (g.t === 'music') return `<rect x="-24" y="-18" width="48" height="36" rx="8" fill="#fff" stroke="#d13a7c" stroke-width="3"/><path d="M-6 8V-10l14 -4v18" fill="none" stroke="#d13a7c" stroke-width="3"/><circle cx="-9" cy="8" r="5" fill="#d13a7c"/><circle cx="5" cy="4" r="5" fill="#d13a7c"/>`;
+  if (g.t === 'flag') return hub('#d13a7c');
+  if (g.t === 'fan') return hub('#d13a7c');
+  return hub(COL[g.s][1]);
+}
+
+function renderGears() {
+  els = {};
+  $('gears').innerHTML = st.gears.map(g => {
+    const col = g.t ? (g.t === 'motor' ? COL.motor : COL.toy) : COL[g.s];
+    return `<g data-id="${g.id}" transform="translate(${g.x} ${g.y})" style="cursor:${g.t ? 'default' : 'grab'}">${decoUnder(g)}` +
+      `<g filter="url(#sh)"><g class="rot">${gearSVG(g.s, col)}${decoSpin(g)}</g></g>` +
+      (g.t === 'flag' ? `<path class="flagc" d="M4 0h62l-14 18 14 18H4z" fill="#ff5fa2" stroke="#d13a7c" stroke-width="3"/>` : '') +
+      `<g class="top">${decoTop(g)}</g></g>`;
+  }).join('');
+  for (const g of st.gears) {
+    const e = $('gears').querySelector(`[data-id="${g.id}"]`);
+    els[g.id] = { root: e, rot: e.querySelector('.rot'), glow: e.querySelector('.glow'), bulb: e.querySelector('.bulb'), flag: e.querySelector('.flagc') };
+  }
+}
+function renderPegs() {
+  $('pegs').innerHTML = st.pegs.map((p, i) => {
+    const used = st.gears.some(g => g.peg === i);
+    return `<g transform="translate(${p.x} ${p.y})">${used ? '' : `<circle class="peg-ring" r="34" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="10 9"/>`}<circle r="12" fill="#9c9486"/><circle r="12" fill="none" stroke="#6f685d" stroke-width="3"/><circle cx="-3" cy="-4" r="4" fill="#e8e2d6"/></g>`;
+  }).join('') + `<g id="hi"></g>`;
+}
+function renderTray() {
+  $('tray').innerHTML = ['S', 'M', 'L'].map((s, i) => `<g data-tray="${s}" transform="translate(${310 + i * 170} 624) scale(.72)" style="cursor:grab"><circle r="95" fill="transparent"/><g filter="url(#sh)">${gearSVG(s, COL[s])}</g>${hub(COL[s][1])}</g>`).join('');
+}
+function renderDots() {
+  const free = st.li === LEVELS.length;
+  $('dots').innerHTML = LEVELS.map((_, i) => `<button class="btn${st.stars[i] ? ' done' : ''}${i === st.li ? ' cur' : ''}" data-l="${i}" aria-label="Board ${i + 1}">${i + 1}</button>`).join('') +
+    `<button class="btn${free ? ' cur' : ''}" data-l="${LEVELS.length}" aria-label="Free play"><svg viewBox="-12 -12 24 24"><path d="${gearPath(8).replace(/[-\d.]+/g, v => (v / 4).toFixed(2))}" fill="#22b26b" fill-rule="evenodd"/></svg></button>`;
+}
+
+// ---------- boards ----------
+function load(li, keep) {
+  st.li = li; st.won = false; st.winT = 0; fx = []; $('win').classList.remove('show');
+  st.pegs = []; st.gears = [];
+  if (li === LEVELS.length) {
+    FREE.forEach(f => st.gears.push({ id: nid++, ...f, rot: 0, w: 0 }));
+  } else {
+    const pos = [];
+    LEVELS[li].forEach((c, i) => {
+      if (i === 0) { pos.push({ x: 0, y: 0 }); return; }
+      const p = pos[c.from ?? i - 1], ps = LEVELS[li][c.from ?? i - 1].s, d = R(ps) + R(c.s), a = c.a * Math.PI / 180;
+      pos.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d });
+    });
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    LEVELS[li].forEach((c, i) => {
+      const r = R(c.s) + 8, p = pos[i];
+      x0 = Math.min(x0, p.x - r); x1 = Math.max(x1, p.x + r + (c.t === 'flag' ? 66 : 0));
+      y0 = Math.min(y0, p.y - (c.t === 'flag' ? 192 : r)); y1 = Math.max(y1, p.y + r);
+    });
+    const ox = (BW - (x1 - x0)) / 2 - x0, oy = (BH - (y1 - y0)) / 2 - y0;
+    LEVELS[li].forEach((c, i) => {
+      const x = pos[i].x + ox, y = pos[i].y + oy;
+      if (c.t) st.gears.push({ id: nid++, s: c.s, t: c.t, x, y, rot: 0, w: 0 });
+      else st.pegs.push({ x, y, sol: c.s });
+    });
+  }
+  (keep || []).forEach(k => st.gears.push({ id: nid++, s: k.s, x: k.x, y: k.y, peg: k.peg, rot: 0, w: 0 }));
+  ghostOn = li === 0 && !st.gears.some(g => !g.t);
+  $('ghost').innerHTML = '';
+  renderPegs(); renderGears(); renderDots(); rebuild();
+}
+
+// ---------- mechanics ----------
+function rebuild() {
+  adj = {};
+  for (const a of st.gears) adj[a.id] = [];
+  for (let i = 0; i < st.gears.length; i++) for (let j = i + 1; j < st.gears.length; j++) {
+    const a = st.gears[i], b = st.gears[j];
+    if (Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - R(a.s) - R(b.s)) <= TOL) { adj[a.id].push(b); adj[b.id].push(a); }
+  }
+  const motor = st.gears.find(g => g.t === 'motor');
+  for (const g of st.gears) { g.w = 0; g.on = false; g.jam = false; g.par = null; }
+  const q = [motor]; motor.on = true; motor.w = MOTOR_W; let jam = false;
+  while (q.length) {
+    const g = q.shift();
+    for (const n of adj[g.id]) {
+      const w = -g.w * TEETH[g.s] / TEETH[n.s];
+      if (!n.on) { n.on = true; n.w = w; n.par = g; q.push(n); }
+      else if (Math.abs(n.w - w) > 1e-6 && n !== g.par) jam = true;
+    }
+  }
+  if (jam) for (const g of st.gears) if (g.on) { g.jam = true; g.w = 0; }
+}
+function canPlace(s, x, y) {
+  if (x < R(s) - 4 || x > BW - R(s) + 4 || y < R(s) - 4 || y > BH - R(s) + 4) return false;
+  return st.gears.every(g => Math.hypot(g.x - x, g.y - y) >= R(s) + R(g.s) - TOL);
+}
+function nearPeg(x, y) {
+  let best = -1, bd = 80;
+  st.pegs.forEach((p, i) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd && !st.gears.some(g => g.peg === i)) { bd = d; best = i; } });
+  return best;
+}
+function freeSnap(s, x, y) {
+  let best = null, bd = 45;
+  for (const g of st.gears) {
+    const d = Math.hypot(g.x - x, g.y - y), off = Math.abs(d - R(s) - R(g.s));
+    if (off < bd && d > 1) { bd = off; const k = (R(s) + R(g.s)) / d; best = { x: g.x + (x - g.x) * k, y: g.y + (y - g.y) * k }; }
+  }
+  return best || { x, y };
+}
+function target(s, x, y) {
+  if (st.li < LEVELS.length) { const i = nearPeg(x, y); return i < 0 ? null : { x: st.pegs[i].x, y: st.pegs[i].y, peg: i }; }
+  if (y > BH + 10) return null;
+  return freeSnap(s, x, y);
+}
+
+// ---------- sound ----------
+function tone(f, dur, type, vol, f2) {
+  if (!st.sound || !ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+}
+const clunk = () => { tone(180, .12, 'triangle', .35, 90); tone(900, .04, 'square', .05); };
+const bonk = () => tone(260, .25, 'sine', .3, 110);
+const whoosh = () => tone(600, .18, 'sine', .12, 200);
+const NOTES = [523, 587, 659, 784, 880, 784, 659, 587];
+const chime = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .35, 'triangle', .25), i * 110));
+
+// ---------- input ----------
+function pt(e) { const p = sv.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(sv.getScreenCTM().inverse()); }
+sv.addEventListener('pointerdown', e => {
+  if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (er) {}
+  if (ac && ac.state === 'suspended') ac.resume();
+  if (st.won) return;
+  const p = pt(e), tr = e.target.closest('[data-tray]'), gEl = e.target.closest('[data-id]');
+  let s = null, from = null;
+  if (tr) s = tr.dataset.tray;
+  else if (gEl) {
+    const g = st.gears.find(x => x.id == gEl.dataset.id);
+    if (!g || g.t) return;
+    s = g.s; from = { x: g.x, y: g.y };
+    st.gears = st.gears.filter(x => x !== g); renderGears(); renderPegs(); rebuild();
+  }
+  if (!s) return;
+  drag = { s, x: p.x, y: p.y, from, rot: 0 };
+  ghostOn = false; $('ghost').innerHTML = '';
+  $('drag').innerHTML = `<g><g class="rot" filter="url(#sh)">${gearSVG(s, COL[s])}</g>${hub(COL[s][1])}</g>`;
+  sv.setPointerCapture(e.pointerId); tone(700, .05, 'sine', .1);
+  moveDrag(p);
+});
+function moveDrag(p) {
+  drag.x = p.x; drag.y = p.y;
+  $('drag').firstChild.setAttribute('transform', `translate(${p.x} ${p.y - 10}) scale(1.06)`);
+  const t = target(drag.s, p.x, p.y), hi = $('hi');
+  if (!hi) return;
+  hi.innerHTML = t ? `<circle cx="${t.x}" cy="${t.y}" r="${R(drag.s) + 6}" fill="${canPlace(drag.s, t.x, t.y) ? '#22b26b' : '#e8453c'}" fill-opacity=".28"/>` : '';
+}
+sv.addEventListener('pointermove', e => { if (drag) moveDrag(pt(e)); });
+function drop(e) {
+  if (!drag) return;
+  const t = target(drag.s, drag.x, drag.y);
+  $('drag').innerHTML = ''; const h = $('hi'); if (h) h.innerHTML = '';
+  if (t && canPlace(drag.s, t.x, t.y)) {
+    st.gears.push({ id: nid++, s: drag.s, x: t.x, y: t.y, peg: t.peg, rot: 0, w: 0 });
+    clunk(); renderPegs(); renderGears(); rebuild();
+  } else if (t) bonk();
+  else if (drag.from) whoosh();
+  drag = null;
+}
+sv.addEventListener('pointerup', drop);
+sv.addEventListener('pointercancel', drop);
+
+$('dots').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) load(+b.dataset.l); });
+$('reset').onclick = () => load(st.li);
+$('again').onclick = () => load(st.li);
+$('next').onclick = () => load(Math.min(st.li + 1, LEVELS.length));
+$('snd').onclick = () => { st.sound = !st.sound; $('snd').classList.toggle('off', !st.sound); $('sndW').style.display = st.sound ? '' : 'none'; };
+
+// ---------- loop ----------
+function win() {
+  st.won = true; st.stars[st.li] = 1; renderDots(); chime();
+  try { localStorage.setItem('gearStars', JSON.stringify(st.stars)); } catch (e) {}
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const cs = ['#ffc21a', '#2f7cf6', '#ff8a1f', '#ff5fa2', '#22b26b', '#7b4ddb'];
+    for (let i = 0; i < 70; i++) fx.push({ k: 'c', x: 480, y: 250, vx: (Math.random() - .5) * 900, vy: -Math.random() * 700 - 150, life: 2.2, c: cs[i % 6], r: Math.random() * 6 });
+  }
+  setTimeout(() => $('win').classList.add('show'), 700);
+}
+function frame(t) {
+  const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
+  const motor = st.gears.find(g => g.t === 'motor');
+  if (motor) {
+    const before = Math.floor(motor.rot / (2 * Math.PI / TEETH[motor.s]));
+    motor.rot += motor.w * dt;
+    if (Math.floor(motor.rot / (2 * Math.PI / TEETH[motor.s])) !== before && adj[motor.id]?.length && !motor.jam) tone(1600, .02, 'square', .025);
+    // children follow parents so the teeth stay interlocked
+    const q = [motor], seen = new Set([motor]);
+    while (q.length) {
+      const g = q.shift();
+      for (const n of adj[g.id] || []) if (!seen.has(n) && n.par === g && !n.jam) {
+        seen.add(n);
+        const th = Math.atan2(n.y - g.y, n.x - g.x), na = TEETH[g.s], nb = TEETH[n.s];
+        const prev = n.rot;
+        n.rot = th + Math.PI - (2 * Math.PI / nb) * (.5 - (th - g.rot) * na / (2 * Math.PI));
+        if (n.t === 'music') {
+          const step = Math.PI / 2;
+          if (Math.floor(n.rot / step) !== Math.floor(prev / step)) { n.ni = ((n.ni || 0) + 1) % NOTES.length; tone(NOTES[n.ni], .3, 'triangle', .18); fx.push({ k: 'n', x: n.x + (Math.random() - .5) * 30, y: n.y - 30, vx: (Math.random() - .5) * 30, vy: -60, life: 1.4 }); }
+        }
+        q.push(n);
+      }
+    }
+  }
+  let allOn = st.li < LEVELS.length, any = false;
+  for (const g of st.gears) {
+    const e = els[g.id]; if (!e) continue;
+    const wob = g.jam ? Math.sin(t / 40) * .06 : 0;
+    e.rot.setAttribute('transform', `rotate(${((g.rot + wob) * 180 / Math.PI).toFixed(2)})`);
+    if (g.t && g.t !== 'motor') {
+      const live = Math.abs(g.w) > .01; any = true; if (!live) allOn = false;
+      g.lit = Math.max(0, Math.min(1, (g.lit || 0) + (live ? dt * 2 : -dt * 2)));
+      if (e.glow) { e.glow.setAttribute('opacity', g.lit.toFixed(2)); e.bulb.setAttribute('fill', g.lit > .5 ? '#ffe94a' : '#fff6c8'); }
+      if (e.flag) { g.fh = Math.max(0, Math.min(1, (g.fh || 0) + (live ? dt * .35 : -dt * .5))); e.flag.setAttribute('transform', `translate(0 ${(-40 - g.fh * 132).toFixed(1)}) skewY(${(Math.sin(t / 200) * 4 * g.fh).toFixed(2)})`); if (live && g.fh < 1) allOn = false; }
+    }
+  }
+  if (allOn && any && !st.won) { st.winT += dt; if (st.winT > 1.2) win(); } else if (!allOn) st.winT = 0;
+  if (drag) drag.rot += dt * 2, $('drag').querySelector('.rot')?.setAttribute('transform', `rotate(${drag.rot * 57.3})`);
+  // fx: confetti and music notes
+  fx = fx.filter(f => (f.life -= dt) > 0);
+  $('fx').innerHTML = fx.map(f => {
+    f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'c') f.vy += 900 * dt;
+    return f.k === 'c' ? `<rect x="${f.x.toFixed(0)}" y="${f.y.toFixed(0)}" width="12" height="8" fill="${f.c}" transform="rotate(${(f.life * 300 + f.r * 60).toFixed(0)} ${f.x.toFixed(0)} ${f.y.toFixed(0)})"/>`
+      : `<g transform="translate(${f.x.toFixed(0)} ${f.y.toFixed(0)})" opacity="${Math.min(1, f.life).toFixed(2)}"><path d="M0 0V-22l12 -4v20" fill="none" stroke="#d13a7c" stroke-width="3"/><circle cx="-4" r="5" fill="#d13a7c"/><circle cx="8" cy="-6" r="5" fill="#d13a7c"/></g>`;
+  }).join('');
+  // first-board hint: a ghost gear slides from the tray to the empty peg
+  if (ghostOn && st.pegs[0]) {
+    const k = (t / 1800) % 1, e2 = Math.min(1, k / .7), ease = e2 * e2 * (3 - 2 * e2), p = st.pegs[0], sx = 480, sy = 624;
+    const x = sx + (p.x - sx) * ease, y = sy + (p.y - sy) * ease;
+    $('ghost').innerHTML = `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})" opacity="${(k > .85 ? (1 - k) / .15 : 1) * .55}">${gearSVG('M', COL.M)}<circle cx="18" cy="22" r="16" fill="#fff" stroke="#3a2418" stroke-width="4"/></g>`;
+  }
+  requestAnimationFrame(frame);
+}
+
+function start(data) {
+  renderTray();
+  load(Number.isInteger(data.li) ? data.li : 0, data.keep);
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => ({ li: st.li, keep: st.gears.filter(g => !g.t).map(g => ({ s: g.s, x: g.x, y: g.y, peg: g.peg })) }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
