@@ -1,93 +1,230 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Damianos</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
-<style>
-/* VOICE  occasion: a toy box for a 5-year-old, made by a parent; bright and warm
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Damianos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    /* VOICE  occasion: a toy box for a 5-year-old, made by a parent; bright and warm
    IDEA   a toy shelf under a Greek-key frieze: each toy sits in its own big box
    PICTURE the shelf of toy tiles, each with a drawing of the toy itself
    COLOUR Aegean blue ground, white frieze and tiles, each toy keeps its own colour
    TYPE   Baloo 2, the same face the toys use
    LAYOUT name and meaning across the top, then a grid of big tap targets; one column on a phone */
-:root{color-scheme:light;--sea:#1f5fbf;--seaD:#163f80;--ink:#2a1d14;--sun:#ffc21a}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;min-height:100%}
-body{background:var(--sea);color:var(--ink);font:600 17px/1.4 "Baloo 2",ui-rounded,system-ui,sans-serif}
-.key{height:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='34'%3E%3Cpath d='M0 28H30V6H10V20H20V14' fill='none' stroke='%231f5fbf' stroke-width='4'/%3E%3C/svg%3E") repeat-x 0 0}
-header{padding:clamp(24px,4vw,48px) max(5vw,16px) 8px;color:#fff;max-width:1240px;margin:0 auto}
-h1{margin:0;font:800 clamp(56px,10vw,104px)/1 "Baloo 2",sans-serif;letter-spacing:-.02em}
-.mean{margin:6px 0 0;font-size:clamp(17px,2vw,21px);color:#dce8ff;max-width:60ch}
-.mean b{color:#fff}
-main{padding:24px max(5vw,16px) 56px;max-width:1240px;margin:0 auto}
-.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:24px}
-.toy{display:flex;flex-direction:column;background:#fff;border-radius:28px;overflow:hidden;color:inherit;text-decoration:none;box-shadow:0 8px 0 var(--seaD);transition:transform .12s}
-.toy:hover{transform:translateY(-4px) rotate(-.6deg)}
-.toy:active{transform:translateY(4px);box-shadow:0 3px 0 var(--seaD)}
-.toy:focus-visible{outline:5px solid var(--sun);outline-offset:4px}
-.art{aspect-ratio:4/3;display:grid;place-items:center}
-.art svg{width:78%;height:78%}
-.toy:hover .spin{animation:spin 3s linear infinite}
-.toy:hover .spinr{animation:spin 3s linear infinite reverse}
-@keyframes spin{to{transform:rotate(360deg)}}
-.txt{padding:16px 22px 22px}
-.txt h2{margin:0;font:800 28px/1.1 "Baloo 2",sans-serif}
-.txt p{margin:4px 0 0;color:#5b4a3d}
-.play{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:8px 18px;border-radius:999px;color:#fff;font-weight:800}
-footer{color:#dce8ff;text-align:center;padding:0 16px 32px;font-size:15px}
-@media(prefers-reduced-motion:reduce){.toy,.toy:hover .spin,.toy:hover .spinr{animation:none;transition:none}}
-</style>
+    :root {
+      color-scheme: light;
+      --sea: #1f5fbf;
+      --seaD: #163f80;
+      --ink: #2a1d14;
+      --sun: #ffc21a
+    }
+
+    * {
+      box-sizing: border-box;
+      min-width: 0
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%
+    }
+
+    body {
+      background: var(--sea);
+      color: var(--ink);
+      font: 600 17px/1.4 "Baloo 2", ui-rounded, system-ui, sans-serif
+    }
+
+    /* Greek key (meander): one unbroken line that spirals in and back out, framed by two rules.
+       Even grid: unit 6px, line 3px, so every gap equals the line width. Tile is 36 x 45. */
+    .key {
+      height: 45px;
+      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='45'%3E%3Cpath d='M0 1.5H36M0 43.5H36M0 37.5H3V7.5H33V31.5H15V19.5H21V25.5H27V13.5H9V37.5H36' fill='none' stroke='%231f5fbf' stroke-width='3' stroke-linecap='square'/%3E%3C/svg%3E") repeat-x 0 0
+    }
+
+    header {
+      padding: clamp(24px, 4vw, 48px) max(5vw, 16px) 8px;
+      color: #fff;
+      max-width: 1240px;
+      margin: 0 auto
+    }
+
+    h1 {
+      margin: 0;
+      font: 800 clamp(56px, 10vw, 104px)/1 "Baloo 2", sans-serif;
+      letter-spacing: -.02em
+    }
+
+    .mean {
+      margin: 6px 0 0;
+      font-size: clamp(17px, 2vw, 21px);
+      color: #dce8ff;
+      max-width: 60ch
+    }
+
+    .mean b {
+      color: #fff
+    }
+
+    main {
+      padding: 24px max(5vw, 16px) 56px;
+      max-width: 1240px;
+      margin: 0 auto
+    }
+
+    .shelf {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+      gap: 24px
+    }
+
+    .toy {
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-radius: 28px;
+      overflow: hidden;
+      color: inherit;
+      text-decoration: none;
+      box-shadow: 0 8px 0 var(--seaD);
+      transition: transform .12s
+    }
+
+    .toy:hover {
+      transform: translateY(-4px) rotate(-.6deg)
+    }
+
+    .toy:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 var(--seaD)
+    }
+
+    .toy:focus-visible {
+      outline: 5px solid var(--sun);
+      outline-offset: 4px
+    }
+
+    .art {
+      aspect-ratio: 4/3;
+      display: grid;
+      place-items: center
+    }
+
+    .art svg {
+      width: 78%;
+      height: 78%
+    }
+
+    .toy:hover .spin {
+      animation: spin 3s linear infinite
+    }
+
+    .toy:hover .spinr {
+      animation: spin 3s linear infinite reverse
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .txt {
+      padding: 16px 22px 22px
+    }
+
+    .txt h2 {
+      margin: 0;
+      font: 800 28px/1.1 "Baloo 2", sans-serif
+    }
+
+    .txt p {
+      margin: 4px 0 0;
+      color: #5b4a3d
+    }
+
+    .play {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 800
+    }
+
+    footer {
+      color: #dce8ff;
+      text-align: center;
+      padding: 0 16px 32px;
+      font-size: 15px
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+      .toy,
+      .toy:hover .spin,
+      .toy:hover .spinr {
+        animation: none;
+        transition: none
+      }
+    }
+  </style>
 </head>
+
 <body>
-<div class="key" aria-hidden="true"></div>
-<header>
-  <h1>Damianos</h1>
-  <p class="mean"><b>Δαμιανός</b>, from the Greek <b>δαμάζω</b>: to tame, to overcome. Toys, puzzles and games to tame, one at a time.</p>
-</header>
-<main>
-  <div class="shelf" id="shelf"></div>
-</main>
-<footer>Made at home for Damian.</footer>
-<script>
-{
-// To add a toy: put it in its own folder with an index.html, then add one entry here.
-const GEAR = n => { const r = n * 4.5, s = 2 * Math.PI / n, p = [];
-  for (let i = 0; i < n; i++) { const a = i * s; for (const [k, rad] of [[-.27, r - 6.5], [-.13, r + 5.5], [.13, r + 5.5], [.27, r - 6.5]]) p.push((rad * Math.cos(a + k * s)).toFixed(1) + ' ' + (rad * Math.sin(a + k * s)).toFixed(1)); }
-  return 'M' + p.join('L') + 'Z'; };
-const TOYS = [
-  {
-    href: 'gears/index.html', name: 'Gear Workshop', kind: 'Puzzle',
-    blurb: 'Drag gears onto the pegs to connect the motor to the fan, the lamp, the music box and the flag. 12 boards and free play.',
-    bg: '#e8453c', btn: '#b72f28',
-    art: `<svg viewBox="-150 -100 300 200" aria-hidden="true">
+  <div class="key" aria-hidden="true"></div>
+  <header>
+    <h1>Damianos</h1>
+  </header>
+  <main>
+    <div class="shelf" id="shelf"></div>
+  </main>
+  <script>
+    {
+      // To add a toy: put it in its own folder with an index.html, then add one entry here.
+      const GEAR = n => {
+        const r = n * 4.5, s = 2 * Math.PI / n, p = [];
+        for (let i = 0; i < n; i++) { const a = i * s; for (const [k, rad] of [[-.27, r - 6.5], [-.13, r + 5.5], [.13, r + 5.5], [.27, r - 6.5]]) p.push((rad * Math.cos(a + k * s)).toFixed(1) + ' ' + (rad * Math.sin(a + k * s)).toFixed(1)); }
+        return 'M' + p.join('L') + 'Z';
+      };
+      const TOYS = [
+        {
+          href: 'gears/index.html', name: 'Gear Workshop', kind: 'Puzzle',
+          blurb: 'Drag gears onto the pegs to connect the motor to the fan, the lamp, the music box and the flag. 12 boards and free play.',
+          bg: '#e8453c', btn: '#b72f28',
+          art: `<svg viewBox="-150 -100 300 200" aria-hidden="true">
       <g transform="translate(-62 8)"><g class="spin" style="transform-box:fill-box;transform-origin:center"><path d="${GEAR(14)}" fill="#7b4ddb" stroke="#5530a8" stroke-width="3"/></g><circle r="14" fill="#4a2a8a"/></g>
       <g transform="translate(64 8) rotate(12)"><g class="spinr" style="transform-box:fill-box;transform-origin:center"><path d="${GEAR(14)}" fill="#ffc21a" stroke="#d99a00" stroke-width="3"/></g><circle r="14" fill="#d99a00"/></g>
       </svg>`
-  },
-  {
-    href: 'clock/index.html', name: 'Clock Explorer', kind: 'Toy',
-    blurb: 'Turn the hands of a big clock and watch the gears inside move. Learn hours and minutes.',
-    bg: '#2563eb', btn: '#1d4ed8',
-    art: `<svg viewBox="-100 -100 200 200" aria-hidden="true">
+        },
+        {
+          href: 'clock/index.html', name: 'Clock Explorer', kind: 'Toy',
+          blurb: 'Turn the hands of a big clock and watch the gears inside move. Learn hours and minutes.',
+          bg: '#2563eb', btn: '#1d4ed8',
+          art: `<svg viewBox="-100 -100 200 200" aria-hidden="true">
       <circle r="92" fill="#fff" stroke="#c7b89c" stroke-width="6"/>
       ${Array.from({ length: 12 }, (_, i) => `<rect x="-3" y="-82" width="6" height="${i % 3 ? 8 : 14}" rx="3" fill="#1e293b" transform="rotate(${i * 30})"/>`).join('')}
       <g opacity=".9"><g class="spin" style="transform-box:fill-box;transform-origin:center"><path d="${GEAR(10)}" fill="#e8f1ff" stroke="#93b4ef" stroke-width="3"/></g></g>
       <rect x="-5" y="-44" width="10" height="48" rx="5" fill="#e04f3e" transform="rotate(-60)"/>
       <rect x="-3.5" y="-68" width="7" height="72" rx="3.5" fill="#2563eb" transform="rotate(30)"/>
       <circle r="8" fill="#1e293b"/></svg>`
-  }
-];
-document.getElementById('shelf').innerHTML = TOYS.map(t => `
+        }
+      ];
+      document.getElementById('shelf').innerHTML = TOYS.map(t => `
   <a class="toy" href="${t.href}">
     <div class="art" style="background:${t.bg}">${t.art}</div>
     <div class="txt"><h2>${t.name}</h2><p>${t.blurb}</p>
       <span class="play" style="background:${t.btn}">Play <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12 5l7 7-7 7"/></svg></span>
     </div>
   </a>`).join('');
-}
-</script>
+    }
+  </script>
 </body>
+
 </html>
