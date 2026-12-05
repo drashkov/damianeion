@@ -535,7 +535,9 @@
 
     const handEl = mode === 'hour' ? hourHandGroup : minuteHandGroup;
     handEl.classList.add('is-dragging');
-    handEl.setPointerCapture(event.pointerId);
+    if (event.pointerId != null && handEl.setPointerCapture) {
+      handEl.setPointerCapture(event.pointerId);
+    }
   }
 
   function moveDrag(event) {
@@ -556,7 +558,7 @@
     if (!dragMode) return;
     const handEl = dragMode === 'hour' ? hourHandGroup : minuteHandGroup;
     handEl.classList.remove('is-dragging');
-    if (handEl.hasPointerCapture && handEl.hasPointerCapture(event.pointerId)) {
+    if (event.pointerId != null && handEl.hasPointerCapture && handEl.hasPointerCapture(event.pointerId)) {
       handEl.releasePointerCapture(event.pointerId);
     }
     dragMode = null;
@@ -567,12 +569,30 @@
   }
 
   function attachEvents() {
-    hourHandGroup.addEventListener('pointerdown', (e) => beginDrag('hour', e));
-    minuteHandGroup.addEventListener('pointerdown', (e) => beginDrag('minute', e));
+    if (window.PointerEvent) {
+      hourHandGroup.addEventListener('pointerdown', (e) => beginDrag('hour', e));
+      minuteHandGroup.addEventListener('pointerdown', (e) => beginDrag('minute', e));
 
-    clockSvg.addEventListener('pointermove', moveDrag);
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
+      clockSvg.addEventListener('pointermove', moveDrag);
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+    } else {
+      // iPads before iOS 13 have no pointer events: use touch and mouse events instead
+      const fromTouch = (ev) => {
+        const t = ev.changedTouches[0];
+        return { clientX: t.clientX, clientY: t.clientY, preventDefault: () => ev.preventDefault() };
+      };
+      const opts = { passive: false };
+      hourHandGroup.addEventListener('touchstart', (ev) => beginDrag('hour', fromTouch(ev)), opts);
+      minuteHandGroup.addEventListener('touchstart', (ev) => beginDrag('minute', fromTouch(ev)), opts);
+      clockSvg.addEventListener('touchmove', (ev) => { if (dragMode) { ev.preventDefault(); moveDrag(fromTouch(ev)); } }, opts);
+      window.addEventListener('touchend', (ev) => endDrag(fromTouch(ev)));
+      window.addEventListener('touchcancel', (ev) => endDrag(fromTouch(ev)));
+      hourHandGroup.addEventListener('mousedown', (e) => beginDrag('hour', e));
+      minuteHandGroup.addEventListener('mousedown', (e) => beginDrag('minute', e));
+      clockSvg.addEventListener('mousemove', moveDrag);
+      window.addEventListener('mouseup', endDrag);
+    }
 
     // Keyboard nudging on focused hands
     hourHandGroup.addEventListener('keydown', (e) => {

@@ -55,6 +55,7 @@ body {
 .title-group h1 {
   margin: 0;
   font-family: var(--font-display);
+  font-size: 1.5rem;
   font-size: clamp(1.35rem, 2.5vw, 1.7rem);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -193,6 +194,21 @@ body {
   height: 100%;
   display: block;
   overflow: visible;
+}
+
+/* Older iPads (before iOS 15) have no aspect-ratio: keep the clock square with a padding spacer */
+@supports not (aspect-ratio: 1 / 1) {
+  .clock-wrap::before {
+    content: "";
+    display: block;
+    padding-top: 100%;
+  }
+
+  #clockSvg {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
 }
 
 /* Gear visibility modes */

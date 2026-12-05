@@ -30,8 +30,8 @@ body{background:var(--frame);color:var(--ink);font:600 16px/1.3 "Baloo 2",ui-rou
 .btn.cur{outline:4px solid #fff;outline-offset:3px}
 .btn.off{opacity:.55}
 .stage{position:relative;padding:0 8px 8px}
-.stage>svg{position:absolute;inset:0 8px 8px;width:calc(100% - 16px);height:calc(100% - 8px)}
-.win{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+.stage>svg{position:absolute;top:0;left:8px;right:8px;bottom:8px;width:calc(100% - 16px);height:calc(100% - 8px)}
+.win{position:absolute;top:0;left:0;right:0;bottom:0;display:none;place-items:center;pointer-events:none}
 .win.show{display:grid}
 .card{pointer-events:auto;background:#fff;border-radius:28px;padding:20px 28px 24px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.18);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 .card h2{margin:0;font:800 44px/1 "Baloo 2",sans-serif;color:var(--frame)}
@@ -42,6 +42,8 @@ body{background:var(--frame);color:var(--ink);font:600 16px/1.3 "Baloo 2",ui-rou
 @keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
 .peg-ring{animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.25}}
+/* Older iPads (before iOS 14.5) lack flex gap; inset support marks the same Safari versions */
+@supports not (inset:0){.bar>*{margin-right:10px}.dots .btn{margin:0 6px 6px 0}.card .row .btn{margin:0 8px}}
 @media(prefers-reduced-motion:reduce){.peg-ring,.card{animation:none}}
 @media(max-width:600px){.bar h1{font-size:20px}.btn{width:40px;height:40px;font-size:17px}}
 </style>
@@ -190,7 +192,7 @@ function load(li, keep) {
     const pos = [];
     LEVELS[li].forEach((c, i) => {
       if (i === 0) { pos.push({ x: 0, y: 0 }); return; }
-      const p = pos[c.from ?? i - 1], ps = LEVELS[li][c.from ?? i - 1].s, d = R(ps) + R(c.s), a = c.a * Math.PI / 180;
+      const fi = c.from != null ? c.from : i - 1, p = pos[fi], ps = LEVELS[li][fi].s, d = R(ps) + R(c.s), a = c.a * Math.PI / 180;
       pos.push({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d });
     });
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -272,7 +274,7 @@ const chime = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => ton
 
 // ---------- input ----------
 function pt(e) { const p = sv.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(sv.getScreenCTM().inverse()); }
-sv.addEventListener('pointerdown', e => {
+function onDown(e) {
   if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (er) {}
   if (ac && ac.state === 'suspended') ac.resume();
   if (st.won) return;
@@ -289,9 +291,10 @@ sv.addEventListener('pointerdown', e => {
   drag = { s, x: p.x, y: p.y, from, rot: 0 };
   ghostOn = false; $('ghost').innerHTML = '';
   $('drag').innerHTML = `<g><g class="rot" filter="url(#sh)">${gearSVG(s, COL[s])}</g>${hub(COL[s][1])}</g>`;
-  sv.setPointerCapture(e.pointerId); tone(700, .05, 'sine', .1);
+  if (e.pointerId != null && sv.setPointerCapture) sv.setPointerCapture(e.pointerId);
+  tone(700, .05, 'sine', .1);
   moveDrag(p);
-});
+}
 function moveDrag(p) {
   drag.x = p.x; drag.y = p.y;
   $('drag').firstChild.setAttribute('transform', `translate(${p.x} ${p.y - 10}) scale(1.06)`);
@@ -299,7 +302,7 @@ function moveDrag(p) {
   if (!hi) return;
   hi.innerHTML = t ? `<circle cx="${t.x}" cy="${t.y}" r="${R(drag.s) + 6}" fill="${canPlace(drag.s, t.x, t.y) ? '#22b26b' : '#e8453c'}" fill-opacity=".28"/>` : '';
 }
-sv.addEventListener('pointermove', e => { if (drag) moveDrag(pt(e)); });
+function onMove(e) { if (drag) moveDrag(pt(e)); }
 function drop(e) {
   if (!drag) return;
   const t = target(drag.s, drag.x, drag.y);
@@ -311,8 +314,20 @@ function drop(e) {
   else if (drag.from) whoosh();
   drag = null;
 }
-sv.addEventListener('pointerup', drop);
-sv.addEventListener('pointercancel', drop);
+if (window.PointerEvent) {
+  sv.addEventListener('pointerdown', onDown);
+  sv.addEventListener('pointermove', onMove);
+  sv.addEventListener('pointerup', drop);
+  sv.addEventListener('pointercancel', drop);
+} else {
+  // iPads before iOS 13 have no pointer events: use touch events instead
+  const tw = f => ev => { const t = ev.changedTouches[0]; ev.preventDefault(); f({ target: ev.target, clientX: t.clientX, clientY: t.clientY }); };
+  sv.addEventListener('touchstart', tw(onDown), { passive: false });
+  sv.addEventListener('touchmove', tw(onMove), { passive: false });
+  sv.addEventListener('touchend', tw(drop), { passive: false });
+  sv.addEventListener('touchcancel', tw(drop), { passive: false });
+  sv.addEventListener('mousedown', onDown); sv.addEventListener('mousemove', onMove); sv.addEventListener('mouseup', drop);
+}
 
 $('dots').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) load(+b.dataset.l); });
 $('reset').onclick = () => load(st.li);
@@ -336,7 +351,7 @@ function frame(t) {
   if (motor) {
     const before = Math.floor(motor.rot / (2 * Math.PI / TEETH[motor.s]));
     motor.rot += motor.w * dt;
-    if (Math.floor(motor.rot / (2 * Math.PI / TEETH[motor.s])) !== before && adj[motor.id]?.length && !motor.jam) tone(1600, .02, 'square', .025);
+    if (Math.floor(motor.rot / (2 * Math.PI / TEETH[motor.s])) !== before && (adj[motor.id] || []).length && !motor.jam) tone(1600, .02, 'square', .025);
     // children follow parents so the teeth stay interlocked
     const q = [motor], seen = new Set([motor]);
     while (q.length) {
@@ -367,7 +382,7 @@ function frame(t) {
     }
   }
   if (allOn && any && !st.won) { st.winT += dt; if (st.winT > 1.2) win(); } else if (!allOn) st.winT = 0;
-  if (drag) drag.rot += dt * 2, $('drag').querySelector('.rot')?.setAttribute('transform', `rotate(${drag.rot * 57.3})`);
+  if (drag) { drag.rot += dt * 2; const dr = $('drag').querySelector('.rot'); if (dr) dr.setAttribute('transform', `rotate(${drag.rot * 57.3})`); }
   // fx: confetti and music notes
   fx = fx.filter(f => (f.life -= dt) > 0);
   $('fx').innerHTML = fx.map(f => {
@@ -389,8 +404,9 @@ function start(data) {
   load(Number.isInteger(data.li) ? data.li : 0, data.keep);
   requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(() => ({ li: st.li, keep: st.gears.filter(g => !g.t).map(g => ({ s: g.s, x: g.x, y: g.y, peg: g.peg })) }));
-window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ li: st.li, keep: st.gears.filter(g => !g.t).map(g => ({ s: g.s, x: g.x, y: g.y, peg: g.peg })) }));
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 }
 </script>
 </body>

@@ -48,6 +48,7 @@
     }
 
     header {
+      padding: 32px 16px 8px;
       padding: clamp(24px, 4vw, 48px) max(5vw, 16px) 8px;
       color: #fff;
       max-width: 1240px;
@@ -56,12 +57,14 @@
 
     h1 {
       margin: 0;
+      font: 800 72px/1 "Baloo 2", sans-serif;
       font: 800 clamp(56px, 10vw, 104px)/1 "Baloo 2", sans-serif;
       letter-spacing: -.02em
     }
 
     .mean {
       margin: 6px 0 0;
+      font-size: 19px;
       font-size: clamp(17px, 2vw, 21px);
       color: #dce8ff;
       max-width: 60ch
@@ -118,6 +121,30 @@
     .art svg {
       width: 78%;
       height: 78%
+    }
+
+    /* Older iPads (before iOS 15) have no aspect-ratio: keep the 4:3 box with a padding spacer */
+    @supports not (aspect-ratio: 4/3) {
+      .art {
+        display: block;
+        position: relative
+      }
+
+      .art::before {
+        content: "";
+        display: block;
+        padding-top: 75%
+      }
+
+      .art svg {
+        position: absolute;
+        left: 11%;
+        top: 11%
+      }
+
+      .play svg {
+        margin-left: 8px
+      }
     }
 
     .toy:hover .spin {
