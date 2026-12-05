@@ -1,6 +1,6 @@
-# Damianos
+# Damianeion
 
-*Δαμιανός*, from the Greek *δαμάζω*: to tame, to overcome.
+*Δαμιανεῖον*, "the place of Damian". The ending *-εῖον* names a place given to someone, as in *Mouseion* (the house of the Muses) and *Theseion* (the temple of Theseus). The name *Damian* comes from *δαμάζω*: to tame, to overcome.
 
 A collection of toys, puzzles and games for a 5-year-old. Each one is a plain HTML page with no build step.
 
