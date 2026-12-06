@@ -87,7 +87,7 @@ body{background:var(--frame);color:var(--ink);font:600 16px/1.3 "Baloo 2",ui-rou
       <rect x="3" y="3" width="954" height="534" rx="24" fill="none" stroke="var(--woodD)" stroke-width="6"/>
       <rect x="150" y="556" width="660" height="138" rx="30" fill="var(--frameD)"/>
       <rect x="158" y="562" width="644" height="124" rx="26" fill="#8f231d"/>
-      <g id="pegs"></g><g id="gears"></g><g id="arrows" pointer-events="none"></g><g id="switch"></g><g id="tray"></g><g id="fx"></g><g id="ghost" pointer-events="none"></g><g id="drag" pointer-events="none"></g>
+      <g id="pegs"></g><g id="gears"></g><g id="arrows" pointer-events="none"></g><g id="tray"></g><g id="fx"></g><g id="ghost" pointer-events="none"></g><g id="drag" pointer-events="none"></g>
     </svg>
     <div class="map" id="map"></div>
     <div class="win" id="win"><div class="card"><svg viewBox="0 0 100 95" width="110" height="105"><path d="M50 4l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 35l30-3z" fill="var(--gold)" stroke="#e0a000" stroke-width="5" stroke-linejoin="round"/></svg><h2>Hooray!</h2><div class="row"><button class="btn" id="again" aria-label="Play this board again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 3v5h5"/></svg></button><button class="btn go" id="next" aria-label="Next board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button></div></div></div>
@@ -118,8 +118,9 @@ function clash(a, b) {
   const front = (p, q) => p.s === 'D' && q.s !== 'D' && Math.abs(d - R('S') - R(q.s)) <= TOL;
   return !(front(a, b) || front(b, a));
 }
-// Machines. The crane winds a rope on a drum and lifts a box CRANE_DROP up (either way works).
-// The gate is a toothed bar (rack) beside its gear, on side 1 (right) or -1 (left); it rises GATE_LIFT to let a ball roll out.
+// Machines, each with a side: 1 (right) or -1 (left). Both rise only when that side of their gear moves up,
+// so turning the other way lowers them. The crane's rope hangs from that side of its drum and lifts a box CRANE_DROP;
+// the gate is a toothed bar (rack) on that side and rises GATE_LIFT to let a ball roll out.
 const CRANE_DROP = 140, GATE_LIFT = 70, DRUM = 24;
 const gateGeo = g => ({ rx: g.side * (R(g.s) + 1), ty: R(g.s) + 50, top: -R(g.s) - 60 });
 // @end-mech
@@ -193,16 +194,16 @@ const WORLDS = [
     // 10: the big tangle
     [{ s: 'M', t: 'motor' }, { s: 'M', p: [0, -230], t: 'music', dir: -1 }, { s: 'M', p: [230, 0], t: 'fan', dir: 1 }, { s: 'M', p: [-230, 0], t: 'lamp', dir: -1 }, { s: 'M', p: [430, -120], t: 'flag', dir: -1 }, { route: [0, 1], sz: 'SS', side: 1 }, { route: [0, 1], sz: 'M', side: -1, x: 1 }, { route: [0, 2], sz: 'M', side: 1 }, { route: [0, 3], sz: 'SS', side: -1 }, { route: [2, 4], sz: 'M', side: -1, x: 1 }, { route: [2, 4], sz: 'SS', side: 1 }]
   ] },
-  // Machines: the motor has a switch (backward, stop, forward) and starts stopped. A crane lifts a box; a gate lets a ball roll into a cup.
-  { name: 'Machines', col: ['#ff5fa2', '#d13a7c'], sw: 1, levels: [
+  // Machines: a crane lifts a box; a gate lets a ball roll into a cup. Both only go up one way, set by side (see gateGeo).
+  { name: 'Machines', col: ['#ff5fa2', '#d13a7c'], levels: [
     // 1: one gear to the crane
-    [{ s: 'M', t: 'motor' }, { s: 'M', a: 0 }, { s: 'M', a: 0, t: 'crane' }],
+    [{ s: 'M', t: 'motor' }, { s: 'M', a: 0 }, { s: 'M', a: 0, t: 'crane', side: -1 }],
     // 2: two small gears and a big crane drum
-    [{ s: 'M', t: 'motor' }, { s: 'S', a: -20 }, { s: 'S', a: 20 }, { s: 'L', a: 0, t: 'crane' }],
+    [{ s: 'M', t: 'motor' }, { s: 'S', a: -20 }, { s: 'S', a: 20 }, { s: 'L', a: 0, t: 'crane', side: 1 }],
     // 3: up the hill to the crane
-    [{ s: 'S', t: 'motor' }, { s: 'M', a: 20 }, { s: 'L', a: -10 }, { s: 'M', a: 0, t: 'crane' }],
+    [{ s: 'S', t: 'motor' }, { s: 'M', a: 20 }, { s: 'L', a: -10 }, { s: 'M', a: 0, t: 'crane', side: 1 }],
     // 4: two cranes, one on each side
-    [{ s: 'M', t: 'motor' }, { s: 'S', a: 0 }, { s: 'M', a: 0, t: 'crane' }, { s: 'S', a: 180, from: 0 }, { s: 'M', a: 180, t: 'crane' }],
+    [{ s: 'M', t: 'motor' }, { s: 'S', a: 0 }, { s: 'M', a: 0, t: 'crane', side: -1 }, { s: 'S', a: 180, from: 0 }, { s: 'M', a: 180, t: 'crane', side: -1 }],
     // 5: the gate: a toothed bar lifts it so the ball rolls out
     [{ s: 'M', t: 'motor' }, { s: 'M', a: 0 }, { s: 'S', a: 0 }, { s: 'M', a: 0, t: 'gate', side: 1 }],
     // 6: the gate up high
@@ -210,7 +211,7 @@ const WORLDS = [
     // 7: the gate on the left
     [{ s: 'M', t: 'motor' }, { s: 'S', a: 180 }, { s: 'M', a: 160 }, { s: 'S', a: 200 }, { s: 'M', a: 180, t: 'gate', side: -1 }],
     // 8: a crane and a gate
-    [{ s: 'M', t: 'motor' }, { s: 'S', a: 0 }, { s: 'S', a: 0 }, { s: 'M', a: 0, t: 'gate', side: 1 }, { s: 'M', a: 180, from: 0 }, { s: 'M', a: 180, t: 'crane' }]
+    [{ s: 'M', t: 'motor' }, { s: 'S', a: 0 }, { s: 'S', a: 0 }, { s: 'M', a: 0, t: 'gate', side: 1 }, { s: 'M', a: 180, from: 0 }, { s: 'M', a: 180, t: 'crane', side: -1 }]
   ] },
   // Stacked: a big gear and a small gear on one axle (D). sm: this piece touches the step before with its small gear;
   // fs: this step touches the small gear of the stacked piece before it.
@@ -280,7 +281,7 @@ function layout(L) {
     const r = R(g.s) + (g.dir ? (g.t === 'fan' ? 44 : 30) : 8);
     x0 = Math.min(x0, g.x - r); x1 = Math.max(x1, g.x + r + (g.t === 'flag' ? 66 : 0));
     y0 = Math.min(y0, g.y - (g.t === 'flag' ? 192 : r)); y1 = Math.max(y1, g.y + r);
-    if (g.t === 'crane') { x0 = Math.min(x0, g.x - DRUM - 36); y1 = Math.max(y1, g.y + R(g.s) + 12 + CRANE_DROP + 54); }
+    if (g.t === 'crane') { x0 = Math.min(x0, g.x + g.side * DRUM - 36); x1 = Math.max(x1, g.x + g.side * DRUM + 36); y1 = Math.max(y1, g.y + R(g.s) + 12 + CRANE_DROP + 54); }
     if (g.t === 'gate') { const G = gateGeo(g), ends = [g.x + G.rx - g.side * 90, g.x + G.rx + g.side * 210]; x0 = Math.min(x0, ends[0], ends[1]); x1 = Math.max(x1, ends[0], ends[1]); y0 = Math.min(y0, g.y + G.top - GATE_LIFT - 6); y1 = Math.max(y1, g.y + G.ty + 56); }
   });
   const ox = (BW - (x1 - x0)) / 2 - x0, oy = (BH - (y1 - y0)) / 2 - y0;
@@ -294,7 +295,7 @@ const FREE = [{ s: 'M', t: 'motor', x: 150, y: 290 }, { s: 'M', t: 'fan', x: 800
 let st = { mode: 'map', w: 0, li: 0, gears: [], pegs: [], stars: {}, won: false, winT: 0, sound: true, jam: false };
 const key = (w, i) => w ? w + '-' + i : String(i); // world 1 keeps the keys saved before worlds existed
 const starsIn = w => WORLDS[w].levels.filter((_, i) => st.stars[key(w, i)]).length;
-let nid = 1, els = {}, adj = {}, fx = [], drag = null, ghostOn = false, demoOn = false, lastT = 0, ac = null, drive = 1;
+let nid = 1, els = {}, adj = {}, fx = [], drag = null, ghostOn = false, demoOn = false, lastT = 0, ac = null;
 try { st.stars = JSON.parse(localStorage.getItem('gearStars') || '{}'); } catch (e) {}
 
 // ---------- drawing ----------
@@ -324,11 +325,11 @@ const hub = c => `<circle r="14" fill="${c}"/><circle r="6" fill="#e8e2d6"/><cir
 
 function decoUnder(g) {
   if (g.t === 'crane') {
-    const y0 = R(g.s) + 12, y1 = y0 + CRANE_DROP;
-    return `<rect x="${-DRUM - 32}" y="${y0}" width="64" height="50" rx="6" fill="none" stroke="#b08f5a" stroke-width="4" stroke-dasharray="9 7"/>` +
-      `<path transform="translate(${-DRUM} ${y0 + 25}) scale(.6)" d="M0 -22l6.5 13.5 15 1.5-11.5 10 3.5 15-13.5-8-13.5 8 3.5-15-11.5-10 15-1.5z" fill="#e9cf9a"/>` +
-      `<line class="rope" x1="${-DRUM}" y1="0" x2="${-DRUM}" y2="${y1}" stroke="#8a6d3b" stroke-width="4"/>` +
-      `<g class="box" transform="translate(0 0)"><rect x="${-DRUM - 28}" y="${y1}" width="56" height="46" rx="5" fill="#c98a4b" stroke="#8a5a2b" stroke-width="4"/><path d="M${-DRUM - 28} ${y1 + 23}h56M${-DRUM} ${y1}v46" stroke="#8a5a2b" stroke-width="3"/></g>`;
+    const y0 = R(g.s) + 12, y1 = y0 + CRANE_DROP, rx = g.side * DRUM;
+    return `<rect x="${rx - 32}" y="${y0}" width="64" height="50" rx="6" fill="none" stroke="#b08f5a" stroke-width="4" stroke-dasharray="9 7"/>` +
+      `<path transform="translate(${rx} ${y0 + 25}) scale(.6)" d="M0 -22l6.5 13.5 15 1.5-11.5 10 3.5 15-13.5-8-13.5 8 3.5-15-11.5-10 15-1.5z" fill="#e9cf9a"/>` +
+      `<line class="rope" x1="${rx}" y1="0" x2="${rx}" y2="${y1}" stroke="#8a6d3b" stroke-width="4"/>` +
+      `<g class="box" transform="translate(0 0)"><rect x="${rx - 28}" y="${y1}" width="56" height="46" rx="5" fill="#c98a4b" stroke="#8a5a2b" stroke-width="4"/><path d="M${rx - 28} ${y1 + 23}h56M${rx} ${y1}v46" stroke="#8a5a2b" stroke-width="3"/></g>`;
   }
   if (g.t === 'gate') {
     const G = gateGeo(g), sd = g.side, P = 2 * Math.PI * 4.5, x0 = G.rx - sd * 90, x1 = G.rx + sd * 150, cx = G.rx + sd * 180;
@@ -400,18 +401,6 @@ function renderGears() {
       rope: e.querySelector('.rope'), box: e.querySelector('.box'), rack: e.querySelector('.rack'), ball: e.querySelector('.ball'), hint: e.querySelector('.hint') };
   }
 }
-// The motor switch: three big buttons under the motor (above it if there is no room): backward, stop, forward
-function renderSwitch() {
-  const m = st.gears.find(g => g.sw);
-  if (!m) { $('switch').innerHTML = ''; return; }
-  const below = m.y + R(m.s) + 78 < BH, y = below ? m.y + R(m.s) + 44 : m.y - R(m.s) - 44, x = Math.max(84, Math.min(BW - 84, m.x));
-  const A = arcArrow(13, 4, 4.5), arc = (f, c) => `<g transform="translate(0 4)${f ? ' scale(-1 1)' : ''}"><path d="${A.arc}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/><path d="${A.head}" fill="${c}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/></g>`;
-  const btn = (v, dx, icon) => { const on = st.sw === v, c = on ? '#fff' : '#4a2a8a';
-    return `<g data-sw="${v}" transform="translate(${dx} 0)" style="cursor:pointer"><circle r="25" fill="${on ? (v ? '#7b4ddb' : '#e8453c') : '#fff'}" stroke="#4a2a8a" stroke-width="4"/>${icon(c)}</g>`; };
-  $('switch').innerHTML = `<g transform="translate(${x} ${y})" filter="url(#sh)"><rect x="-84" y="-31" width="168" height="62" rx="31" fill="#4a2a8a"/>` +
-    btn(-1, -52, c => arc(1, c)) + btn(0, 0, c => `<rect x="-8" y="-8" width="16" height="16" rx="3" fill="${c}"/>`) + btn(1, 52, c => arc(0, c)) +
-    (st.sw === 0 && !st.won ? `<circle class="peg-ring" cx="52" r="32" pointer-events="none" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 7"/>` : '') + `</g>`;
-}
 function renderPegs() {
   $('pegs').innerHTML = st.pegs.map((p, i) => {
     const used = st.gears.some(g => g.peg === i);
@@ -471,13 +460,13 @@ function load(w, li, keep) {
   st.help = w >= 0 && !!WORLDS[w].help; $('win').classList.remove('show'); $('map').classList.remove('show');
   st.pegs = []; st.gears = [];
   if (w < 0) {
-    FREE.forEach(f => st.gears.push({ id: nid++, s: f.s, t: f.t, sw: f.t === 'motor', x: f.x, y: f.y, rot: 0, w: 0 }));
+    FREE.forEach(f => st.gears.push({ id: nid++, s: f.s, t: f.t, x: f.x, y: f.y, rot: 0, w: 0 }));
   } else {
-    const B = layout(WORLDS[w].levels[li]), dirs = B.some(g => g.dir || g.t === 'gate');
+    const B = layout(WORLDS[w].levels[li]), dirs = B.some(g => g.dir || g.t === 'gate' || g.t === 'crane');
     B.forEach(g => {
-      if (g.t === 'gate') g.dir = -g.side; // the rack rises when the gear turns away from it at the top
+      if (g.t === 'gate' || g.t === 'crane') g.dir = -g.side; // a machine rises when its side of the gear moves up
       if (g.t || g.bolt) {
-        st.gears.push({ id: nid++, s: g.s, t: g.t, dir: g.dir || (dirs && g.t === 'motor' ? 1 : 0), side: g.side, fixed: !!g.bolt, sw: g.t === 'motor' && !!WORLDS[w].sw, x: g.x, y: g.y, rot: 0, w: 0 });
+        st.gears.push({ id: nid++, s: g.s, t: g.t, dir: g.dir || (dirs && g.t === 'motor' ? 1 : 0), side: g.side, fixed: !!g.bolt, x: g.x, y: g.y, rot: 0, w: 0 });
         return;
       }
       st.pegs.push({ x: g.x, y: g.y, sol: g.xtra ? null : g.s, size: g.s, quiet: !!(g.xtra && g.pre) });
@@ -488,8 +477,7 @@ function load(w, li, keep) {
   ghostOn = w === 0 && li === 0 && !st.gears.some(g => !g.t);
   demoOn = st.help && li === 0 && !st.gears.some(g => !g.t);
   $('ghost').innerHTML = '';
-  st.sw = w < 0 ? 1 : 0; // free play starts running; machines start stopped
-  renderTray(); renderPegs(); renderGears(); renderSwitch(); renderDots(); showBar(); rebuild(true);
+  renderTray(); renderPegs(); renderGears(); renderDots(); showBar(); rebuild(true);
 }
 
 // ---------- mechanics ----------
@@ -561,8 +549,6 @@ function onDown(e) {
   if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (er) {}
   if (ac && ac.state === 'suspended') ac.resume();
   if (st.won) return;
-  const swb = e.target.closest('[data-sw]');
-  if (swb) { st.sw = +swb.getAttribute('data-sw'); renderSwitch(); tone(st.sw ? 880 : 440, .08, 'square', .06); return; }
   const p = pt(e), tr = e.target.closest('[data-tray]'), gEl = e.target.closest('[data-id]');
   let s = null, from = null;
   if (tr) s = tr.dataset.tray;
@@ -639,7 +625,9 @@ function machine(g, e, dt) {
   g.lift = g.lift || 0;
   if (g.t === 'crane') {
     // the rope winds a little faster than the drum looks, so the box comes up quickly
-    if (!g.done) { g.lift = Math.min(CRANE_DROP, g.lift + Math.abs(d) * DRUM * 1.8); if (g.lift >= CRANE_DROP) { g.done = true; ding(); } }
+    const was = g.done;
+    g.lift = Math.max(0, Math.min(CRANE_DROP, g.lift - g.side * d * DRUM * 1.8));
+    g.done = g.lift >= CRANE_DROP; if (g.done && !was) ding();
     e.box.setAttribute('transform', `translate(0 ${(-g.lift).toFixed(1)})`);
     e.rope.setAttribute('y2', (R(g.s) + 12 + CRANE_DROP - g.lift).toFixed(1));
     return;
@@ -668,12 +656,9 @@ function demo(t) {
 function frame(t) {
   const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t;
   const motor = st.gears.find(g => g.t === 'motor');
-  // drive: the motor's speed and way, easing to what its switch says (1 forward, 0 stop, -1 backward)
-  drive += ((motor && motor.sw ? st.sw : 1) - drive) * Math.min(1, dt * 8);
-  if (Math.abs(drive) < .01) drive = 0;
   if (motor) {
     const before = Math.floor(motor.rot / (2 * Math.PI / TEETH[motor.s]));
-    motor.rot += motor.w * drive * dt;
+    motor.rot += motor.w * dt;
     if (Math.floor(motor.rot / (2 * Math.PI / TEETH[motor.s])) !== before && (adj[motor.id] || []).length && !motor.jam) tone(1600, .02, 'square', .025);
     // children follow parents so the teeth stay interlocked
     const q = [motor], seen = new Set([motor]);
@@ -697,10 +682,9 @@ function frame(t) {
     const e = els[g.id]; if (!e) continue;
     const wob = g.jam ? Math.sin(t / 40) * .06 : 0;
     e.rot.setAttribute('transform', `rotate(${((g.rot + wob) * 180 / Math.PI).toFixed(2)})`);
-    const gw = g.w * drive;
+    const gw = g.w;
     if (e.harr) { const sg = Math.abs(gw) > .01 ? (gw > 0 ? 1 : -1) : 0; if (e.hs !== sg) { e.hs = sg; e.harr.style.display = sg ? '' : 'none'; e.harr.setAttribute('transform', sg < 0 ? 'scale(-1 1)' : ''); } }
     if (g.t === 'crane' || g.t === 'gate') machine(g, e, dt);
-    if (g.t === 'motor' && e.arr) { const sg = drive > .05 ? 1 : drive < -.05 ? -1 : 0; if (e.ms !== sg) { e.ms = sg; e.arr.style.display = sg ? '' : 'none'; e.arr.setAttribute('transform', sg < 0 ? 'scale(-1 1)' : ''); } }
     if (g.t && g.t !== 'motor') {
       // a toy with dir only counts when it turns the way its arrow shows
       const turning = Math.abs(gw) > .01, live = turning && (!g.dir || (gw > 0 ? 1 : -1) === g.dir); any = true; if (g.t === 'crane' || g.t === 'gate' ? !g.done : !live) allOn = false;
