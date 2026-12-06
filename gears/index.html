@@ -350,9 +350,18 @@ function decoSpin(g) {
   if (g.t === 'fan') return [0, 120, 240].map(a => `<path transform="rotate(${a})" d="M0 0C14 -10 22 -40 8 -${R(g.s) + 22}C-2 -${R(g.s) + 26} -16 -30 0 0Z" fill="#fff" stroke="#d13a7c" stroke-width="3"/>`).join('');
   return '';
 }
+// The motor's hub is a switch, like on a ratchet wrench: tap it to turn the motor the other way.
+// The yellow lever leans the way the motor turns, and the white arrow shows it.
+function flipSVG() {
+  const A = arcArrow(12, 4, 4.5), f = st.rev < 0;
+  return `<g data-flip="1" style="cursor:pointer"><circle r="30" fill="#4a2a8a" stroke="#ffd84a" stroke-width="4"/>` +
+    `<g transform="rotate(${f ? -38 : 38})"><rect x="-7" y="-44" width="14" height="22" rx="7" fill="#ffd84a" stroke="#4a2a8a" stroke-width="3"/></g>` +
+    `<g transform="translate(0 4)${f ? ' scale(-1 1)' : ''}"><path d="${A.arc}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="${A.head}" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g></g>`;
+}
 function decoTop(g) {
   if (g.t === 'crane' || g.t === 'gate') return hub('#d13a7c');
   if (g.s === 'D') return hub(COL.S[1]);
+  if (g.t === 'motor' && g.flip) return flipSVG();
   if (g.t === 'motor') return `<circle r="22" fill="#4a2a8a"/><path d="M3 -15L-9 3H0L-3 15L9 -3H0Z" fill="#ffd84a"/>`;
   if (g.t === 'lamp') return `<circle cy="-6" r="20" class="bulb" fill="#fff6c8" stroke="#c9b25c" stroke-width="3"/><rect x="-11" y="12" width="22" height="12" rx="3" fill="#9c9486"/>`;
   if (g.t === 'music') return `<rect x="-24" y="-18" width="48" height="36" rx="8" fill="#fff" stroke="#d13a7c" stroke-width="3"/><path d="M-6 8V-10l14 -4v18" fill="none" stroke="#d13a7c" stroke-width="3"/><circle cx="-9" cy="8" r="5" fill="#d13a7c"/><circle cx="5" cy="4" r="5" fill="#d13a7c"/>`;
@@ -457,16 +466,16 @@ $('map').addEventListener('click', e => {
 function load(w, li, keep) {
   st.mode = w < 0 ? 'free' : 'board'; st.w = Math.max(0, w); st.li = li;
   st.won = false; st.winT = 0; st.jam = false; fx = [];
-  st.help = w >= 0 && !!WORLDS[w].help; $('win').classList.remove('show'); $('map').classList.remove('show');
+  st.help = w >= 0 && !!WORLDS[w].help; st.rev = 1; $('win').classList.remove('show'); $('map').classList.remove('show');
   st.pegs = []; st.gears = [];
   if (w < 0) {
-    FREE.forEach(f => st.gears.push({ id: nid++, s: f.s, t: f.t, x: f.x, y: f.y, rot: 0, w: 0 }));
+    FREE.forEach(f => st.gears.push({ id: nid++, s: f.s, t: f.t, flip: f.t === 'motor', x: f.x, y: f.y, rot: 0, w: 0 }));
   } else {
     const B = layout(WORLDS[w].levels[li]), dirs = B.some(g => g.dir || g.t === 'gate' || g.t === 'crane');
     B.forEach(g => {
       if (g.t === 'gate' || g.t === 'crane') g.dir = -g.side; // a machine rises when its side of the gear moves up
       if (g.t || g.bolt) {
-        st.gears.push({ id: nid++, s: g.s, t: g.t, dir: g.dir || (dirs && g.t === 'motor' ? 1 : 0), side: g.side, fixed: !!g.bolt, x: g.x, y: g.y, rot: 0, w: 0 });
+        st.gears.push({ id: nid++, s: g.s, t: g.t, dir: g.dir || (dirs && g.t === 'motor' ? 1 : 0), side: g.side, fixed: !!g.bolt, flip: g.t === 'motor' && !st.help, x: g.x, y: g.y, rot: 0, w: 0 });
         return;
       }
       st.pegs.push({ x: g.x, y: g.y, sol: g.xtra ? null : g.s, size: g.s, quiet: !!(g.xtra && g.pre) });
@@ -491,7 +500,7 @@ function rebuild(quiet) {
   }
   const motor = st.gears.find(g => g.t === 'motor');
   for (const g of st.gears) { g.w = 0; g.on = false; g.jam = false; g.par = null; }
-  const q = [motor]; motor.on = true; motor.w = MOTOR_W; let jam = false;
+  const q = [motor]; motor.on = true; motor.w = MOTOR_W * (st.rev || 1); let jam = false;
   while (q.length) {
     const g = q.shift();
     for (const e of adj[g.id]) {
@@ -549,6 +558,12 @@ function onDown(e) {
   if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (er) {}
   if (ac && ac.state === 'suspended') ac.resume();
   if (st.won) return;
+  if (e.target.closest('[data-flip]')) {
+    st.rev = -(st.rev || 1);
+    const m = st.gears.find(g => g.t === 'motor'); if (m && m.dir) m.dir = st.rev;
+    renderGears(); rebuild(true); tone(st.rev > 0 ? 990 : 660, .07, 'square', .07); tone(160, .1, 'triangle', .25, 90);
+    return;
+  }
   const p = pt(e), tr = e.target.closest('[data-tray]'), gEl = e.target.closest('[data-id]');
   let s = null, from = null;
   if (tr) s = tr.dataset.tray;
